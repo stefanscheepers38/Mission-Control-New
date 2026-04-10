@@ -1,0 +1,1039 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mission Control — Stefan Tech</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ── VARIABLES ── */
+:root{
+  --bg:#050508;--bg2:#0c0c12;--bg3:#111118;
+  --glass:rgba(255,255,255,0.04);--glass2:rgba(255,255,255,0.07);
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --accent:#6C63FF;--adim:rgba(108,99,255,0.18);--aglow:rgba(108,99,255,0.35);
+  --text:#f0f0f5;--muted:#888899;--faint:#3a3a52;
+  --ok:#22d37a;--warn:#f5a623;--bad:#ff4d6a;--blue:#38bdf8;
+  --r:10px;--rl:14px;--tr:0.2s cubic-bezier(.4,0,.2,1)
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html,body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;line-height:1.55;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;background-image:linear-gradient(rgba(108,99,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,0.025) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+#app{position:relative;z-index:1}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:99px}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(34,211,122,.5)}50%{box-shadow:0 0 0 6px rgba(34,211,122,0)}}
+@keyframes pulseBusy{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,.5)}50%{box-shadow:0 0 0 5px rgba(245,166,35,0)}}
+@keyframes accentPulse{0%,100%{box-shadow:0 0 16px var(--aglow)}50%{box-shadow:0 0 32px var(--aglow),0 0 56px rgba(108,99,255,.1)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:translateX(0)}}
+.fu{animation:fadeUp .4s ease both}
+
+/* ── HEADER ── */
+header{position:sticky;top:0;z-index:100;background:rgba(5,5,8,.8);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border)}
+.hi{display:flex;align-items:center;justify-content:space-between;gap:1rem;height:60px;padding:0 1.5rem;max-width:1500px;margin:0 auto}
+.logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:inherit;flex-shrink:0}
+.lm{width:30px;height:30px;background:var(--accent);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;box-shadow:0 0 18px var(--aglow)}
+.lt{font-size:14px;font-weight:700;letter-spacing:-.3px}.ls{font-size:10px;color:var(--muted);display:block;margin-top:-2px}
+.tnav{display:flex;gap:2px;background:var(--glass);border:1px solid var(--border);border-radius:10px;padding:3px}
+.tb{background:none;border:none;cursor:pointer;color:var(--muted);font:500 12px 'Inter',sans-serif;padding:6px 12px;border-radius:7px;transition:all var(--tr);white-space:nowrap;display:flex;align-items:center;gap:5px}
+.tb:hover{color:var(--text);background:var(--glass2)}.tb.on{color:#fff;background:rgba(108,99,255,.22);box-shadow:0 0 0 1px rgba(108,99,255,.4)}
+.hr{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.sw{position:relative}.sw svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);opacity:.35;pointer-events:none}
+#si{background:var(--glass);border:1px solid var(--border);border-radius:8px;padding:7px 10px 7px 30px;font:400 12px 'Inter',sans-serif;color:var(--text);width:160px;transition:all var(--tr)}
+#si::placeholder{color:var(--faint)}#si:focus{outline:none;border-color:rgba(108,99,255,.5);box-shadow:0 0 0 3px rgba(108,99,255,.1);width:210px}
+.sdot{width:8px;height:8px;background:var(--ok);border-radius:50%;animation:pulse 2.2s ease-in-out infinite}
+
+/* ── LAYOUT ── */
+main{padding:2rem 1.5rem;max-width:1500px;margin:0 auto}
+.pane{display:none}.pane.on{display:block}
+.card{background:var(--glass);border:1px solid var(--border);border-radius:var(--rl);transition:border-color var(--tr)}.card:hover{border-color:var(--border2)}
+
+/* ── DASHBOARD ── */
+.wb{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:1rem}
+.wg{font-size:22px;font-weight:700;letter-spacing:-.4px}.wg span{color:var(--accent)}
+.wd{font-size:12px;color:var(--muted);margin-top:3px}
+.wgoal{font-size:11px;color:var(--muted);background:var(--glass);border:1px solid var(--border);border-radius:8px;padding:8px 13px;text-align:right;max-width:300px}
+.wgoal strong{color:var(--accent);display:block;font-size:12px;margin-bottom:2px}
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+.mc{padding:18px 18px 16px;position:relative;overflow:hidden}
+.mc::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);border-radius:var(--rl) var(--rl) 0 0}
+.mc.cs::before{background:var(--ok)}.mc.cw::before{background:var(--warn)}.mc.cd::before{background:var(--bad)}
+.mt{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px}
+.mi{width:36px;height:36px;border-radius:9px;background:var(--adim);display:flex;align-items:center;justify-content:center;font-size:16px}
+.mc.cs .mi{background:rgba(34,211,122,.12)}.mc.cw .mi{background:rgba(245,166,35,.12)}.mc.cd .mi{background:rgba(255,77,106,.12)}
+.mtr{font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px}
+.mtr.up{background:rgba(34,211,122,.15);color:var(--ok)}.mtr.dn{background:rgba(255,77,106,.15);color:var(--bad)}.mtr.fl{background:rgba(136,136,153,.15);color:var(--muted)}
+.mv{font-size:26px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:4px}.ml{font-size:11px;color:var(--muted);font-weight:500}
+.db{display:grid;grid-template-columns:1fr 360px;gap:12px}
+.fh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.fh h3{font-size:13px;font-weight:600}
+.fc{font-size:11px;color:var(--faint);cursor:pointer;background:none;border:none;transition:color var(--tr)}.fc:hover{color:var(--muted)}
+.al{max-height:280px;overflow-y:auto;display:flex;flex-direction:column;gap:1px}
+.ai{display:flex;align-items:flex-start;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}.ai:last-child{border-bottom:none}
+.ad{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:7px;flex-shrink:0}
+.at{font-size:12px;flex:1}.atm{font-size:10px;color:var(--faint);white-space:nowrap}
+.fb{padding:16px 18px}.pb{padding:16px 18px}
+.ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.ph h3{font-size:13px;font-weight:600}
+.pl{list-style:none;display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
+.pi{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--bg2);border:1px solid var(--border);border-radius:7px;transition:background var(--tr)}
+.pi:hover{background:var(--bg3)}.pi.dn{opacity:.4}.pi.dn .pt{text-decoration:line-through}
+.pc{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border2);background:none;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all var(--tr)}
+.pc:hover{border-color:var(--accent)}.pc.on{background:var(--accent);border-color:var(--accent)}.pc.on::after{content:'✓';color:#fff;font-size:10px;font-weight:700}
+.pt{font-size:12px;flex:1}
+.pdel{background:none;border:none;cursor:pointer;color:var(--faint);font-size:15px;opacity:0;transition:all var(--tr)}.pi:hover .pdel{opacity:1}.pdel:hover{color:var(--bad)}
+.apr{display:flex;gap:6px}
+.apr input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font:400 12px 'Inter',sans-serif;color:var(--text);transition:border-color var(--tr)}
+.apr input::placeholder{color:var(--faint)}.apr input:focus{outline:none;border-color:rgba(108,99,255,.5)}
+.badd{background:var(--accent);border:none;border-radius:7px;color:#fff;font:600 12px 'Inter',sans-serif;padding:0 14px;cursor:pointer;transition:opacity var(--tr)}.badd:hover{opacity:.85}
+
+/* ── KANBAN ── */
+.kh{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}.kh h2{font-size:17px;font-weight:700}
+.kb{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:start}
+.kc{background:var(--glass);border:1px solid var(--border);border-radius:var(--rl);overflow:hidden}
+.kch{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.ct{font-size:12px;font-weight:600}.cc{background:var(--bg2);border:1px solid var(--border);border-radius:99px;padding:1px 7px;font-size:10px;font-weight:600;color:var(--muted)}
+.cdot{width:7px;height:7px;border-radius:50%;flex-shrink:0}.cdot.bl{background:var(--faint)}.cdot.ip{background:var(--accent);box-shadow:0 0 7px var(--aglow)}.cdot.dn{background:var(--ok)}
+.kt{padding:10px;display:flex;flex-direction:column;gap:7px;min-height:60px}
+.tk{background:var(--bg2);border:1px solid var(--border);border-radius:9px;padding:11px 12px;cursor:pointer;transition:all var(--tr)}
+.tk:hover{background:var(--bg3);border-color:var(--border2);transform:translateY(-1px);box-shadow:0 5px 20px rgba(0,0,0,.3)}
+.ttr{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;margin-bottom:5px}
+.tt{font-size:12px;font-weight:600;line-height:1.4;flex:1}
+.td{font-size:11px;color:var(--muted);margin-bottom:8px;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tf{display:flex;align-items:center;justify-content:space-between}.tdate{font-size:10px;color:var(--faint)}
+.pb2{font-size:9px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:99px}
+.pb2.high{background:rgba(255,77,106,.18);color:#ff7a8e}.pb2.medium{background:rgba(245,166,35,.18);color:var(--warn)}.pb2.low{background:rgba(34,211,122,.14);color:var(--ok)}
+.bat{width:calc(100% - 20px);margin:0 10px 10px;background:none;border:1px dashed var(--border);border-radius:7px;padding:8px;color:var(--faint);font:400 11px 'Inter',sans-serif;cursor:pointer;transition:all var(--tr);display:flex;align-items:center;justify-content:center;gap:5px}
+.bat:hover{border-color:var(--accent);color:var(--accent);background:var(--adim)}
+
+/* ── TIMELINE ── */
+.tlh{margin-bottom:1.75rem}.tlh h2{font-size:17px;font-weight:700}.tlh p{font-size:12px;color:var(--muted);margin-top:3px}
+.tlt{display:flex;flex-direction:column;position:relative;padding-left:36px}
+.tlt::before{content:'';position:absolute;left:13px;top:8px;bottom:8px;width:2px;background:linear-gradient(to bottom,var(--accent),rgba(108,99,255,.1))}
+.tlp{position:relative;margin-bottom:26px;animation:fadeUp .4s ease both}
+.tlp::before{content:'';position:absolute;left:-29px;top:9px;width:13px;height:13px;border-radius:50%;background:var(--bg3);border:2px solid var(--border2);transition:all var(--tr)}
+.tlp.cur::before{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px var(--adim),0 0 18px var(--aglow)}
+.tlp.comp::before{background:var(--ok);border-color:var(--ok)}
+.tpc{background:var(--glass);border:1px solid var(--border);border-radius:var(--rl);padding:18px 20px;transition:all var(--tr)}
+.tlp.cur .tpc{border-color:rgba(108,99,255,.35);animation:accentPulse 3s ease-in-out infinite}.tpc:hover{border-color:var(--border2)}
+.tpt{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:8px}
+.tpti{font-size:14px;font-weight:700}
+.tpd{font-size:10px;font-weight:600;background:var(--bg2);border:1px solid var(--border);border-radius:99px;padding:2px 9px;color:var(--muted);white-space:nowrap}
+.tpdesc{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6}
+.tms{display:flex;flex-direction:column;gap:6px}
+.tm{display:flex;align-items:center;gap:9px;font-size:12px}
+.tck{width:17px;height:17px;border-radius:4px;border:1.5px solid var(--border2);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;transition:all var(--tr)}
+.tck:hover{border-color:var(--accent)}.tck.on{background:var(--ok);border-color:var(--ok)}.tck.on::after{content:'✓';color:#fff;font-size:10px;font-weight:700}
+.tm.dn .tmt{text-decoration:line-through;color:var(--faint)}.tmt{flex:1}
+.cbadge{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--adim);color:var(--accent);border:1px solid rgba(108,99,255,.35);border-radius:99px;padding:2px 8px;margin-left:8px}
+
+/* ── NOTES ── */
+.nw{display:flex;flex-direction:column;gap:12px}
+.ntb{display:flex;align-items:center;gap:8px;padding:10px 14px}.ntb h3{font-size:13px;font-weight:600;flex:1}
+.nm{font-size:11px;color:var(--faint)}
+.nsb{font-size:10px;font-weight:600;background:rgba(34,211,122,.14);color:var(--ok);border:1px solid rgba(34,211,122,.25);border-radius:99px;padding:2px 9px;opacity:0;transition:opacity .3s}.nsb.on{opacity:1}
+#na{width:100%;min-height:440px;background:var(--glass);border:1px solid var(--border);border-radius:var(--rl);padding:20px 22px;font:400 13px/1.8 'Inter',sans-serif;color:var(--text);resize:vertical;transition:border-color var(--tr)}
+#na::placeholder{color:var(--faint)}#na:focus{outline:none;border-color:rgba(108,99,255,.4);box-shadow:0 0 0 3px rgba(108,99,255,.07)}
+.nf{display:flex;align-items:center;justify-content:space-between;padding:0 4px}.nc{font-size:11px;color:var(--faint)}
+
+/* ══════════════════════════════════════════
+   COMMAND CENTER
+   ══════════════════════════════════════════ */
+
+/* Section header */
+.cc-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:1.5rem;gap:1rem}
+.cc-header h2{font-size:17px;font-weight:700}
+.cc-header p{font-size:12px;color:var(--muted);margin-top:3px}
+.cc-stats{display:flex;gap:16px}
+.cc-stat{text-align:center}
+.cc-stat-val{font-size:18px;font-weight:800;letter-spacing:-0.5px}
+.cc-stat-lbl{font-size:10px;color:var(--muted);margin-top:1px}
+
+/* Agent grid */
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:2rem}
+
+/* Agent card */
+.agent-card{
+  background:var(--glass);
+  border:1px solid var(--border);
+  border-radius:var(--rl);
+  padding:18px;
+  cursor:pointer;
+  transition:all var(--tr);
+  position:relative;
+  overflow:hidden;
+}
+.agent-card::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(108,99,255,0) 0%,rgba(108,99,255,0.05) 100%);
+  opacity:0;transition:opacity var(--tr);
+}
+.agent-card:hover{border-color:rgba(108,99,255,.35);transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.35)}
+.agent-card:hover::after{opacity:1}
+
+.agent-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:14px}
+.agent-avatar{
+  width:44px;height:44px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;
+  background:var(--bg2);border:1px solid var(--border2);
+}
+.agent-status-wrap{display:flex;align-items:center;gap:6px}
+.status-pill{
+  font-size:10px;font-weight:600;
+  padding:3px 9px;border-radius:99px;
+  display:flex;align-items:center;gap:5px;
+}
+.status-pill.online {background:rgba(34,211,122,.14);color:var(--ok)}
+.status-pill.busy   {background:rgba(245,166,35,.14);color:var(--warn)}
+.status-pill.offline{background:rgba(136,136,153,.12);color:var(--muted)}
+.status-dot-sm{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.status-dot-sm.online {background:var(--ok);animation:pulse 2s ease-in-out infinite}
+.status-dot-sm.busy   {background:var(--warn);animation:pulseBusy 2s ease-in-out infinite}
+.status-dot-sm.offline{background:var(--faint)}
+
+.agent-name{font-size:14px;font-weight:700;margin-bottom:2px}
+.agent-role{font-size:11px;color:var(--muted)}
+.agent-model{
+  display:inline-flex;align-items:center;gap:5px;
+  font-size:10px;font-weight:600;
+  background:var(--adim);color:var(--accent);
+  border:1px solid rgba(108,99,255,.25);
+  border-radius:99px;padding:2px 9px;
+  margin:10px 0 8px;
+}
+.agent-last{font-size:11px;color:var(--faint)}
+.agent-footer{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.agent-caps{display:flex;flex-wrap:wrap;gap:4px;flex:1}
+.cap-tag{font-size:9px;font-weight:600;padding:2px 7px;border-radius:99px;background:var(--bg3);border:1px solid var(--border);color:var(--text-muted)}
+.btn-send-task{
+  background:var(--accent);border:none;border-radius:7px;
+  color:#fff;font:600 11px 'Inter',sans-serif;
+  padding:6px 12px;cursor:pointer;
+  transition:all var(--tr);flex-shrink:0;margin-left:8px;
+}
+.btn-send-task:hover{opacity:.85;transform:scale(1.03)}
+
+/* ── SLIDE-OUT PANEL ── */
+.agent-panel-overlay{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(5,5,8,.6);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.agent-panel-overlay.on{display:block}
+.agent-panel{
+  position:fixed;top:0;right:0;bottom:0;
+  width:480px;max-width:100vw;
+  background:var(--bg2);
+  border-left:1px solid var(--border2);
+  z-index:201;
+  display:flex;flex-direction:column;
+  transform:translateX(100%);
+  transition:transform 0.32s cubic-bezier(.4,0,.2,1);
+  overflow:hidden;
+}
+.agent-panel.on{transform:translateX(0);animation:slideInRight 0.32s ease both}
+.panel-head{
+  display:flex;align-items:center;gap:12px;
+  padding:20px 22px;
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.panel-avatar{
+  width:48px;height:48px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;background:var(--bg3);border:1px solid var(--border2);flex-shrink:0;
+}
+.panel-meta{flex:1;min-width:0}
+.panel-name{font-size:16px;font-weight:700}
+.panel-role{font-size:12px;color:var(--muted);margin-top:1px}
+.panel-close{
+  background:none;border:1px solid var(--border);
+  border-radius:8px;color:var(--muted);
+  width:32px;height:32px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;transition:all var(--tr);flex-shrink:0;
+}
+.panel-close:hover{border-color:var(--border2);color:var(--text)}
+.panel-body{flex:1;overflow-y:auto;padding:20px 22px;display:flex;flex-direction:column;gap:20px}
+.panel-section-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px}
+.panel-desc{font-size:13px;color:var(--muted);line-height:1.7}
+.panel-caps{display:flex;flex-wrap:wrap;gap:6px}
+.panel-cap{font-size:11px;font-weight:500;padding:4px 10px;border-radius:99px;background:var(--adim);color:var(--accent);border:1px solid rgba(108,99,255,.25)}
+.panel-activity{display:flex;flex-direction:column;gap:1px;max-height:260px;overflow-y:auto}
+.panel-act-item{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.panel-act-item:last-child{border-bottom:none}
+.panel-act-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:6px;flex-shrink:0}
+.panel-act-text{font-size:12px;flex:1;line-height:1.5}
+.panel-act-time{font-size:10px;color:var(--faint);white-space:nowrap;margin-top:1px}
+.panel-notes-area{
+  width:100%;background:var(--bg3);border:1px solid var(--border);
+  border-radius:8px;padding:10px 12px;
+  font:400 12px/1.7 'Inter',sans-serif;color:var(--text);
+  resize:vertical;min-height:90px;transition:border-color var(--tr);
+}
+.panel-notes-area:focus{outline:none;border-color:rgba(108,99,255,.5)}
+.panel-notes-area::placeholder{color:var(--faint)}
+.btn-save-notes{
+  background:var(--glass2);border:1px solid var(--border2);
+  border-radius:7px;color:var(--text);
+  font:500 12px 'Inter',sans-serif;padding:7px 16px;
+  cursor:pointer;transition:all var(--tr);margin-top:8px;
+}
+.btn-save-notes:hover{background:var(--adim);border-color:rgba(108,99,255,.4)}
+.panel-footer{
+  padding:16px 22px;border-top:1px solid var(--border);flex-shrink:0;
+  display:flex;gap:8px;
+}
+.btn-panel-task{
+  flex:1;background:var(--accent);border:none;border-radius:8px;
+  color:#fff;font:600 13px 'Inter',sans-serif;
+  padding:10px;cursor:pointer;transition:opacity var(--tr);
+}
+.btn-panel-task:hover{opacity:.85}
+.btn-panel-status{
+  background:var(--glass2);border:1px solid var(--border2);
+  border-radius:8px;color:var(--muted);
+  font:500 12px 'Inter',sans-serif;padding:10px 14px;
+  cursor:pointer;transition:all var(--tr);
+}
+.btn-panel-status:hover{border-color:var(--border2);color:var(--text)}
+
+/* ── EXECUTIVE DECISIONS ── */
+.dec-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem}
+.dec-header h3{font-size:15px;font-weight:700}
+.btn-add-dec{
+  background:none;border:1px solid var(--border);
+  border-radius:7px;color:var(--muted);
+  font:500 12px 'Inter',sans-serif;padding:6px 14px;
+  cursor:pointer;transition:all var(--tr);
+  display:flex;align-items:center;gap:5px;
+}
+.btn-add-dec:hover{border-color:var(--accent);color:var(--accent)}
+.decisions-list{display:flex;flex-direction:column;gap:10px}
+.dec-card{
+  background:var(--bg2);border:1px solid var(--border);
+  border-radius:var(--r);padding:16px 18px;
+  transition:border-color var(--tr);
+}
+.dec-card:hover{border-color:var(--border2)}
+.dec-top{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;margin-bottom:8px}
+.dec-q{font-size:13px;font-weight:600;flex:1;line-height:1.4}
+.dec-date{font-size:10px;color:var(--faint);white-space:nowrap;margin-top:2px}
+.dec-summary{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:10px}
+.dec-agents{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.dec-agents-lbl{font-size:10px;color:var(--faint)}
+.dec-agent-tag{font-size:10px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--adim);color:var(--accent);border:1px solid rgba(108,99,255,.2)}
+.dec-del{background:none;border:none;cursor:pointer;color:var(--faint);font-size:14px;opacity:0;transition:all var(--tr);margin-left:auto}
+.dec-card:hover .dec-del{opacity:1}.dec-del:hover{color:var(--bad)}
+
+/* ── TASK MODAL (shared) ── */
+.mov{display:none;position:fixed;inset:0;z-index:500;background:rgba(5,5,8,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);align-items:center;justify-content:center}
+.mov.on{display:flex}
+.mo{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--rl);padding:24px;width:100%;max-width:460px;margin:1rem;animation:fadeUp .22s ease both}
+.mo h3{font-size:15px;font-weight:700;margin-bottom:16px}
+.mo label{font-size:11px;font-weight:600;color:var(--muted);display:block;margin-bottom:5px}
+.mo input,.mo textarea,.mo select{width:100%;background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:8px 10px;font:400 12px 'Inter',sans-serif;color:var(--text);margin-bottom:12px;transition:border-color var(--tr)}
+.mo input:focus,.mo textarea:focus,.mo select:focus{outline:none;border-color:rgba(108,99,255,.5)}
+.mo textarea{resize:vertical;min-height:100px}.mo select option{background:var(--bg2)}
+.moa{display:flex;gap:7px;justify-content:flex-end;margin-top:2px}
+.bcanc{background:var(--glass);border:1px solid var(--border);border-radius:7px;color:var(--muted);font:500 12px 'Inter',sans-serif;padding:7px 16px;cursor:pointer;transition:all var(--tr)}.bcanc:hover{border-color:var(--border2);color:var(--text)}
+.bsave{background:var(--accent);border:none;border-radius:7px;color:#fff;font:600 12px 'Inter',sans-serif;padding:7px 18px;cursor:pointer;transition:opacity var(--tr)}.bsave:hover{opacity:.85}
+.bdel{background:rgba(255,77,106,.14);border:1px solid rgba(255,77,106,.3);border-radius:7px;color:var(--bad);font:500 12px 'Inter',sans-serif;padding:7px 14px;cursor:pointer;transition:all var(--tr);margin-right:auto}.bdel:hover{background:rgba(255,77,106,.22)}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1000px){.mg{grid-template-columns:repeat(2,1fr)}.db{grid-template-columns:1fr}.kb{grid-template-columns:1fr}.agent-grid{grid-template-columns:1fr 1fr}.agent-panel{width:100vw}}
+@media(max-width:600px){.mg{grid-template-columns:1fr 1fr}.hi{padding:0 1rem}main{padding:1.25rem 1rem}.wgoal{display:none}.tb span:last-child{display:none}.agent-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ════════════ HEADER ════════════ -->
+<header>
+  <div class="hi">
+    <div class="logo">
+      <div class="lm">S</div>
+      <div><div class="lt">Mission Control</div><span class="ls">Stefan Tech · Owner</span></div>
+    </div>
+    <nav class="tnav">
+      <button class="tb on" data-tab="dash">📊 <span>Dashboard</span></button>
+      <button class="tb" data-tab="proj">📋 <span>Projects</span></button>
+      <button class="tb" data-tab="tl">📅 <span>Timeline</span></button>
+      <button class="tb" data-tab="cmd">🏢 <span>Command</span></button>
+      <button class="tb" data-tab="notes">📝 <span>Notes</span></button>
+    </nav>
+    <div class="hr">
+      <div class="sw">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+        <input type="text" id="si" placeholder="Search… (⌘K)" autocomplete="off">
+      </div>
+      <div class="sdot"></div>
+    </div>
+  </div>
+</header>
+
+<!-- ════════════ MAIN ════════════ -->
+<main>
+
+  <!-- ── DASHBOARD ── -->
+  <section id="pane-dash" class="pane on">
+    <div class="wb fu">
+      <div>
+        <div class="wg">Good <span id="greet"></span>, Skippy</div>
+        <div class="wd" id="dt"></div>
+      </div>
+      <div class="wgoal"><strong>🎯 Master Goal</strong>Agent workforce → $100K/month by 2030</div>
+    </div>
+    <div class="mg">
+      <div class="card mc fu"><div class="mt"><div class="mi">💰</div><div class="mtr fl" id="rt">—</div></div><div class="mv" id="rv">$0</div><div class="ml">Monthly Revenue</div></div>
+      <div class="card mc cs fu"><div class="mt"><div class="mi">📂</div><div class="mtr fl">Active</div></div><div class="mv" id="pv">0</div><div class="ml">Active Projects</div></div>
+      <div class="card mc cw fu"><div class="mt"><div class="mi">✅</div><div class="mtr fl">Today</div></div><div class="mv" id="tv">0</div><div class="ml">Tasks Completed Today</div></div>
+      <div class="card mc cd fu"><div class="mt"><div class="mi">⏳</div><div class="mtr fl">2030</div></div><div class="mv" id="dv">—</div><div class="ml">Days to Goal</div></div>
+    </div>
+    <div class="db">
+      <div class="card fb fu">
+        <div class="fh"><h3>Activity Feed</h3><button class="fc" onclick="clearFeed()">Clear</button></div>
+        <div class="al" id="al"></div>
+      </div>
+      <div class="card pb fu">
+        <div class="ph"><h3>Top Priorities</h3></div>
+        <ul class="pl" id="pl"></ul>
+        <div class="apr">
+          <input type="text" id="pi" placeholder="Add priority…" onkeydown="if(event.key==='Enter')addP()">
+          <button class="badd" onclick="addP()">Add</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PROJECTS ── -->
+  <section id="pane-proj" class="pane">
+    <div class="kh fu"><h2>Projects Board</h2></div>
+    <div class="kb" id="kb"></div>
+  </section>
+
+  <!-- ── TIMELINE ── -->
+  <section id="pane-tl" class="pane">
+    <div class="tlh fu"><h2>Roadmap to $100K/month</h2><p>Five phases to autonomous agent business by 2030.</p></div>
+    <div class="tlt" id="tlt"></div>
+  </section>
+
+  <!-- ── COMMAND CENTER ── -->
+  <section id="pane-cmd" class="pane">
+    <!-- Header + stats -->
+    <div class="cc-header fu">
+      <div>
+        <h2>🏢 Command Center</h2>
+        <p>Your AI agent workforce — deploy, monitor, and direct.</p>
+      </div>
+      <div class="cc-stats">
+        <div class="cc-stat"><div class="cc-stat-val" style="color:var(--ok)" id="cc-online">0</div><div class="cc-stat-lbl">Online</div></div>
+        <div class="cc-stat"><div class="cc-stat-val" style="color:var(--warn)" id="cc-busy">0</div><div class="cc-stat-lbl">Busy</div></div>
+        <div class="cc-stat"><div class="cc-stat-val" style="color:var(--muted)" id="cc-offline">0</div><div class="cc-stat-lbl">Offline</div></div>
+      </div>
+    </div>
+
+    <!-- Agent grid -->
+    <div class="agent-grid" id="agentGrid"></div>
+
+    <!-- Executive Decisions -->
+    <div class="card fu" style="padding:20px 22px">
+      <div class="dec-header">
+        <h3>Executive Decisions</h3>
+        <button class="btn-add-dec" onclick="openDecMo()">+ Log Decision</button>
+      </div>
+      <div class="decisions-list" id="decList"></div>
+    </div>
+  </section>
+
+  <!-- ── NOTES ── -->
+  <section id="pane-notes" class="pane">
+    <div class="nw">
+      <div class="card ntb fu"><h3>Workspace Notes</h3><span class="nm" id="nwc">0 words</span><span class="nsb" id="nsb">Saved ✓</span></div>
+      <textarea id="na" placeholder="Ideas, plans, agent specs, meeting notes…&#10;&#10;Auto-saves every keystroke." oninput="onNote()"></textarea>
+      <div class="nf fu"><span class="nc" id="ncc">0 chars</span><span class="nc" id="nls"></span></div>
+    </div>
+  </section>
+
+</main>
+</div><!-- #app -->
+
+<!-- ════════════ AGENT SLIDE PANEL ════════════ -->
+<div class="agent-panel-overlay" id="panelOverlay" onclick="closePanel()"></div>
+<div class="agent-panel" id="agentPanel">
+  <div class="panel-head">
+    <div class="panel-avatar" id="panelAvatar"></div>
+    <div class="panel-meta">
+      <div class="panel-name" id="panelName"></div>
+      <div class="panel-role" id="panelRole"></div>
+    </div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0">
+      <button class="panel-close" onclick="closePanel()">×</button>
+      <div id="panelStatusPill"></div>
+    </div>
+  </div>
+  <div class="panel-body">
+    <!-- Description -->
+    <div>
+      <div class="panel-section-title">About this agent</div>
+      <div class="panel-desc" id="panelDesc"></div>
+    </div>
+    <!-- Model -->
+    <div>
+      <div class="panel-section-title">Model</div>
+      <div class="agent-model" id="panelModel"></div>
+    </div>
+    <!-- Capabilities -->
+    <div>
+      <div class="panel-section-title">Capabilities</div>
+      <div class="panel-caps" id="panelCaps"></div>
+    </div>
+    <!-- Activity log -->
+    <div>
+      <div class="panel-section-title">Recent activity</div>
+      <div class="panel-activity" id="panelActivity"></div>
+    </div>
+    <!-- Performance notes -->
+    <div>
+      <div class="panel-section-title">Performance notes</div>
+      <textarea class="panel-notes-area" id="panelNotes" placeholder="Add performance notes, observations, ideas for improvement…"></textarea>
+      <button class="btn-save-notes" onclick="savePanelNotes()">Save notes</button>
+    </div>
+  </div>
+  <div class="panel-footer">
+    <button class="btn-panel-task" id="btnPanelTask">⚡ Send Task</button>
+    <button class="btn-panel-status" id="btnPanelStatus" onclick="cycleStatus()">Cycle Status</button>
+  </div>
+</div>
+
+<!-- ════════════ TASK MODAL (kanban) ════════════ -->
+<div class="mov" id="modal">
+  <div class="mo">
+    <h3 id="mttl">New Task</h3>
+    <label>Title</label><input type="text" id="mti" placeholder="Task title…">
+    <label>Description</label><textarea id="mdi" placeholder="Short description…" style="min-height:70px"></textarea>
+    <label>Priority</label>
+    <select id="mpi"><option value="high">🔴 High</option><option value="medium" selected>🟡 Medium</option><option value="low">🟢 Low</option></select>
+    <label>Column</label>
+    <select id="mci"><option value="backlog">Backlog</option><option value="inprog">In Progress</option><option value="done">Done</option></select>
+    <div class="moa">
+      <button class="bdel" id="bdt" style="display:none" onclick="delTask()">Delete</button>
+      <button class="bcanc" onclick="closeMo()">Cancel</button>
+      <button class="bsave" onclick="saveTask()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ SEND TASK TO AGENT MODAL ════════════ -->
+<div class="mov" id="agentTaskModal">
+  <div class="mo">
+    <h3>⚡ Send Task to <span id="atModalAgent" style="color:var(--accent)"></span></h3>
+    <label>Task instruction</label>
+    <textarea id="atTaskInput" placeholder="Describe the task for this agent…&#10;&#10;Be specific: include context, expected output, and any constraints." style="min-height:140px"></textarea>
+    <label>Priority</label>
+    <select id="atPriInput">
+      <option value="🔴 Urgent">🔴 Urgent</option>
+      <option value="🟡 Normal" selected>🟡 Normal</option>
+      <option value="🟢 Low">🟢 Low</option>
+    </select>
+    <div class="moa">
+      <button class="bcanc" onclick="closeAgentTaskMo()">Cancel</button>
+      <button class="bsave" onclick="sendAgentTask()">Send Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ DECISION MODAL ════════════ -->
+<div class="mov" id="decModal">
+  <div class="mo">
+    <h3>Log Executive Decision</h3>
+    <label>Question / Problem</label>
+    <input type="text" id="decQ" placeholder="What decision needed to be made?">
+    <label>Decision summary</label>
+    <textarea id="decSum" placeholder="What was decided, and why?" style="min-height:90px"></textarea>
+    <label>Agents consulted (comma-separated names)</label>
+    <input type="text" id="decAgents" placeholder="e.g. ARIA, CodeBot, MarketBot">
+    <div class="moa">
+      <button class="bcanc" onclick="closeDecMo()">Cancel</button>
+      <button class="bsave" onclick="saveDec()">Log Decision</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ JAVASCRIPT ════════════ -->
+<script>
+/* ── storage ── */
+const LS={
+  get:(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+
+/* ── default agent data ── */
+function defAgents(){
+  const now=Date.now();
+  return[
+    {
+      id:uid(),
+      name:'ARIA',
+      role:'Content & Copywriting Agent',
+      emoji:'✍️',
+      status:'online',
+      model:'claude-opus-4',
+      lastActive: now - 1000*60*4,
+      desc:'ARIA specialises in generating high-conversion marketing copy, blog content, email sequences, and SEO articles. Trained on Stefan Tech brand voice and target audience personas.',
+      capabilities:['Blog writing','Email sequences','SEO copy','Ad creative','Brand voice','Social media'],
+      activity:[
+        {msg:'Completed 3 SEO blog posts for Q2 campaign',ts:now-1000*60*4},
+        {msg:'Drafted email nurture sequence (8 emails)',ts:now-1000*3600*2},
+        {msg:'Generated 20 ad headline variants for A/B test',ts:now-1000*3600*6},
+        {msg:'Researched competitor content strategy',ts:now-1000*86400},
+      ],
+      notes:'Excellent output quality. Response time under 12s for 1000-word articles. Occasionally needs stricter output formatting instructions for structured content.',
+    },
+    {
+      id:uid(),
+      name:'CodeBot',
+      role:'Software Engineering Agent',
+      emoji:'⚙️',
+      status:'busy',
+      model:'claude-sonnet-4-5',
+      lastActive: now - 1000*60*12,
+      desc:'CodeBot handles full-stack development tasks: writing production code, reviewing PRs, debugging issues, and building automation scripts for the agent pipeline.',
+      capabilities:['Python','JavaScript','API integration','Automation scripts','Code review','Testing'],
+      activity:[
+        {msg:'Building agent orchestration scheduler (in progress)',ts:now-1000*60*12},
+        {msg:'Fixed auth bug in client dashboard API',ts:now-1000*3600*5},
+        {msg:'Wrote unit tests for lead scraper module',ts:now-1000*86400*2},
+        {msg:'Deployed v2.1 of revenue tracking webhook',ts:now-1000*86400*3},
+      ],
+      notes:'High reliability on well-scoped tasks. Needs detailed specs for complex architectural work. Excellent at refactoring and adding error handling.',
+    },
+    {
+      id:uid(),
+      name:'MarketBot',
+      role:'Market Research & Analysis Agent',
+      emoji:'📊',
+      status:'online',
+      model:'claude-opus-4',
+      lastActive: now - 1000*60*31,
+      desc:'MarketBot researches market trends, competitor strategies, audience insights, and revenue opportunities. Produces structured reports and actionable strategic recommendations.',
+      capabilities:['Competitor analysis','Trend research','Audience profiling','Revenue modelling','Report writing','Keyword research'],
+      activity:[
+        {msg:'Delivered Q2 competitor positioning report',ts:now-1000*60*31},
+        {msg:'Identified 3 new niche markets with low competition',ts:now-1000*3600*9},
+        {msg:'Analysed top 20 AI agency revenue models',ts:now-1000*86400*1},
+        {msg:'Profiled 5 potential enterprise client segments',ts:now-1000*86400*4},
+      ],
+      notes:'Strong strategic thinking. Best used for weekly research sprints. Outputs markdown tables which need formatting before client delivery.',
+    },
+    {
+      id:uid(),
+      name:'OutreachBot',
+      role:'Lead Generation & Outreach Agent',
+      emoji:'🎯',
+      status:'offline',
+      model:'claude-haiku-4-5',
+      lastActive: now - 1000*3600*18,
+      desc:'OutreachBot identifies and qualifies leads, drafts personalised outreach messages, manages follow-up sequences, and tracks conversion rates across channels.',
+      capabilities:['Lead scraping','Cold email','LinkedIn outreach','Follow-up sequences','CRM logging','Conversion tracking'],
+      activity:[
+        {msg:'Generated 45-lead prospect list from LinkedIn',ts:now-1000*3600*18},
+        {msg:'Sent 12 personalised cold emails (3 replies)',ts:now-1000*86400*2},
+        {msg:'Updated CRM with Q1 outreach results',ts:now-1000*86400*3},
+        {msg:'A/B tested 4 subject line variants',ts:now-1000*86400*5},
+      ],
+      notes:'Currently offline — API quota reset pending. Best reply rates on Tuesday 9–11am sends. Subject lines under 40 chars outperform longer ones by 22%.',
+    },
+  ];
+}
+
+function defDecisions(){
+  const now=Date.now();
+  return[
+    {
+      id:uid(),
+      question:'Which AI model should power our primary content agent?',
+      summary:'Chose Claude Opus 4 for ARIA due to superior long-form coherence and brand voice retention. Cost justified by output quality and reduced editing time.',
+      agents:['ARIA','MarketBot'],
+      date: now - 1000*86400*5,
+    },
+    {
+      id:uid(),
+      question:'Should we pursue Upwork or direct outreach as primary acquisition channel?',
+      summary:'Decided on direct LinkedIn outreach + cold email as primary. Upwork margins too thin at scale. Target 3–5 retainer clients before Upwork volume play.',
+      agents:['OutreachBot','MarketBot'],
+      date: now - 1000*86400*12,
+    },
+    {
+      id:uid(),
+      question:'What should Phase 2 revenue target and timeline be?',
+      summary:'Set $1,000 MRR by end of Q4 2025 with 3 paying retainer clients. Revised from original $2K target after MarketBot pricing analysis showed higher churn risk above $500/month in early positioning.',
+      agents:['MarketBot','ARIA','CodeBot'],
+      date: now - 1000*86400*20,
+    },
+  ];
+}
+
+/* ── app state ── */
+let S={
+  acts:    LS.get('mc2_acts',[]),
+  pris:    LS.get('mc2_pris',[]),
+  tasks:   LS.get('mc2_tasks',defTasks()),
+  miles:   LS.get('mc2_miles',{}),
+  rev:     LS.get('mc2_rev',{v:0,prev:0}),
+  ttd:     LS.get('mc2_ttd',{d:'',n:0}),
+  notes:   LS.get('mc2_notes',''),
+  agents:  LS.get('mc2_agents', null) || defAgents(),
+  decisions: LS.get('mc2_decisions', null) || defDecisions(),
+};
+// persist agents on first load if from defaults
+if(!LS.get('mc2_agents',null)) LS.set('mc2_agents', S.agents);
+if(!LS.get('mc2_decisions',null)) LS.set('mc2_decisions', S.decisions);
+
+function sv(k){LS.set('mc2_'+k,S[k])}
+
+function defTasks(){return[
+  {id:uid(),col:'backlog',title:'Research AI agent frameworks',desc:'Compare LangChain, CrewAI, AutoGen.',priority:'high',created:Date.now()-864e5*3},
+  {id:uid(),col:'backlog',title:'Design monetisation funnel',desc:'Map traffic to revenue conversion path.',priority:'medium',created:Date.now()-864e5*2},
+  {id:uid(),col:'backlog',title:'Set up domain & branding',desc:'Register domain, logo, color palette.',priority:'low',created:Date.now()-864e5},
+  {id:uid(),col:'inprog',title:'Build first revenue agent',desc:'Content-writing agent for Upwork leads.',priority:'high',created:Date.now()-36e5*4},
+  {id:uid(),col:'inprog',title:'Write landing page copy',desc:'Hero, features, pricing, CTA.',priority:'medium',created:Date.now()-36e5*2},
+  {id:uid(),col:'done',title:'Define 2030 roadmap',desc:'Broke goal into 5 phases with KPIs.',priority:'high',created:Date.now()-864e5*5},
+]}
+
+/* ── timeline config ── */
+const TL=[
+  {id:'p1',title:'Phase 1 — Foundation',date:'Q1–Q2 2025',desc:'Research, brand setup, first working agent prototype.',milestones:['Define tech stack & agent architecture','Register business & open account','Build first content-writing agent MVP','Earn first $1 from agent output']},
+  {id:'p2',title:'Phase 2 — First Revenue',date:'Q3–Q4 2025',desc:'Deploy 2–3 agents, reach $1,000/month MRR.',current:true,milestones:['Launch lead-generation agent','Launch SEO content agent','Land first 3 retainer clients','Hit $1,000 MRR milestone']},
+  {id:'p3',title:'Phase 3 — Scale Systems',date:'2026',desc:'Productise fleet, onboard help, reach $10,000/month.',milestones:['Automate client onboarding','Build orchestration dashboard','Hire first VA','Hit $10,000 MRR milestone']},
+  {id:'p4',title:'Phase 4 — Product Launch',date:'2027–2028',desc:'Package as SaaS or done-for-you agency, hit $50K/month.',milestones:['Launch Stefan Tech SaaS beta','Reach 50 paying customers','Build affiliate programme','Hit $50,000 MRR milestone']},
+  {id:'p5',title:'Phase 5 — $100K Month',date:'2029–2030',desc:'Full autonomous operation — agents run everything.',milestones:['Agent fleet fully self-optimising','Zero manual delivery tasks','Passive income > $100,000/month','Goal achieved']},
+];
+
+/* ── tabs ── */
+document.querySelectorAll('.tb').forEach(b=>b.addEventListener('click',()=>{
+  const t=b.dataset.tab;
+  document.querySelectorAll('.tb').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.pane').forEach(x=>x.classList.remove('on'));
+  b.classList.add('on');
+  document.getElementById('pane-'+t).classList.add('on');
+  if(t==='cmd'){rAgents();rDecs()}
+}));
+
+/* ── clock ── */
+function tick(){
+  const n=new Date(),h=n.getHours();
+  document.getElementById('greet').textContent=h<12?'morning':h<17?'afternoon':'evening';
+  document.getElementById('dt').textContent=n.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'  ·  '+n.toLocaleTimeString('en-GB');
+}
+setInterval(tick,1000);tick();
+
+/* ── metrics ── */
+function rMet(){
+  const r=S.rev;
+  document.getElementById('rv').textContent='$'+r.v.toLocaleString();
+  const d=r.v-r.prev,el=document.getElementById('rt');
+  if(d>0){el.textContent='+$'+d.toLocaleString();el.className='mtr up'}
+  else if(d<0){el.textContent='-$'+Math.abs(d).toLocaleString();el.className='mtr dn'}
+  else{el.textContent='—';el.className='mtr fl'}
+  document.getElementById('pv').textContent=S.tasks.filter(t=>t.col==='inprog').length;
+  const td=new Date().toDateString();
+  if(S.ttd.d!==td){S.ttd={d:td,n:0};sv('ttd')}
+  document.getElementById('tv').textContent=S.ttd.n;
+  document.getElementById('dv').textContent=Math.max(0,Math.ceil((new Date('2030-01-01')-new Date())/864e5)).toLocaleString();
+}
+
+/* ── feed ── */
+function push(msg){S.acts.unshift({msg,ts:Date.now()});if(S.acts.length>80)S.acts.pop();sv('acts');rFeed();rMet()}
+function clearFeed(){S.acts=[];sv('acts');rFeed()}
+function ago(ts){const s=Math.floor((Date.now()-ts)/1000);if(s<60)return'just now';if(s<3600)return~~(s/60)+'m ago';if(s<86400)return~~(s/3600)+'h ago';return~~(s/86400)+'d ago'}
+function rFeed(){
+  const el=document.getElementById('al');
+  if(!S.acts.length){el.innerHTML='<div style="font-size:12px;color:var(--faint);padding:16px 0;text-align:center">No activity yet.</div>';return}
+  el.innerHTML=S.acts.map(a=>`<div class="ai"><div class="ad"></div><div class="at">${esc(a.msg)}</div><div class="atm">${ago(a.ts)}</div></div>`).join('');
+}
+
+/* ── priorities ── */
+function addP(){const i=document.getElementById('pi'),v=i.value.trim();if(!v)return;S.pris.push({id:uid(),text:v,done:false});sv('pris');i.value='';rPri();push('Priority added: '+v)}
+function togP(id){const p=S.pris.find(x=>x.id===id);if(!p)return;p.done=!p.done;sv('pris');if(p.done){S.ttd.n++;sv('ttd');push('Completed: '+p.text)}rPri();rMet()}
+function delP(id){S.pris=S.pris.filter(x=>x.id!==id);sv('pris');rPri()}
+function rPri(){
+  const el=document.getElementById('pl');
+  if(!S.pris.length){el.innerHTML='<li style="font-size:12px;color:var(--faint);padding:6px 0">No priorities yet.</li>';return}
+  el.innerHTML=S.pris.map(p=>`<li class="pi ${p.done?'dn':''}"><div class="pc ${p.done?'on':''}" onclick="togP('${p.id}')"></div><span class="pt">${esc(p.text)}</span><button class="pdel" onclick="delP('${p.id}')">×</button></li>`).join('');
+}
+
+/* ── kanban ── */
+const COLS=[{id:'backlog',l:'Backlog',dc:'bl'},{id:'inprog',l:'In Progress',dc:'ip'},{id:'done',l:'Done',dc:'dn'}];
+function rKan(){
+  document.getElementById('kb').innerHTML=COLS.map(c=>{
+    const tasks=S.tasks.filter(t=>t.col===c.id);
+    return`<div class="kc"><div class="kch"><div class="cdot ${c.dc}"></div><div class="ct">${c.l}</div><div class="cc">${tasks.length}</div></div><div class="kt">${tasks.map(rTk).join('')}</div><button class="bat" onclick="openMo(null,'${c.id}')"><span style="font-size:14px">+</span> Add task</button></div>`;
+  }).join('');
+}
+function rTk(t){
+  const d=new Date(t.created).toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+  return`<div class="tk" onclick="openMo('${t.id}')"><div class="ttr"><div class="tt">${esc(t.title)}</div><span class="pb2 ${t.priority}">${t.priority}</span></div>${t.desc?`<div class="td">${esc(t.desc)}</div>`:''}<div class="tf"><span class="tdate">${d}</span></div></div>`;
+}
+
+/* ── kanban modal ── */
+let _eid=null,_dc='backlog';
+function openMo(tid,dc){
+  _eid=tid||null;_dc=dc||'backlog';
+  document.getElementById('mttl').textContent=tid?'Edit Task':'New Task';
+  document.getElementById('bdt').style.display=tid?'block':'none';
+  if(tid){const t=S.tasks.find(x=>x.id===tid);if(!t)return;document.getElementById('mti').value=t.title;document.getElementById('mdi').value=t.desc;document.getElementById('mpi').value=t.priority;document.getElementById('mci').value=t.col}
+  else{document.getElementById('mti').value='';document.getElementById('mdi').value='';document.getElementById('mpi').value='medium';document.getElementById('mci').value=_dc}
+  document.getElementById('modal').classList.add('on');
+  setTimeout(()=>document.getElementById('mti').focus(),50);
+}
+function closeMo(){document.getElementById('modal').classList.remove('on')}
+document.getElementById('modal').addEventListener('click',function(e){if(e.target===this)closeMo()});
+function saveTask(){
+  const title=document.getElementById('mti').value.trim();if(!title){alert('Title required.');return}
+  const desc=document.getElementById('mdi').value.trim(),pri=document.getElementById('mpi').value,col=document.getElementById('mci').value;
+  if(_eid){const t=S.tasks.find(x=>x.id===_eid);const wasDone=t.col==='done';Object.assign(t,{title,desc,priority:pri,col});if(!wasDone&&col==='done'){S.ttd.n++;sv('ttd');push('Task completed: '+title)}else push('Task updated: '+title)}
+  else{S.tasks.push({id:uid(),col,title,desc,priority:pri,created:Date.now()});push('Task created: '+title);if(col==='done'){S.ttd.n++;sv('ttd')}}
+  sv('tasks');closeMo();rKan();rMet();
+}
+function delTask(){const t=S.tasks.find(x=>x.id===_eid);S.tasks=S.tasks.filter(x=>x.id!==_eid);sv('tasks');if(t)push('Task deleted: '+t.title);closeMo();rKan();rMet()}
+
+/* ── timeline ── */
+function rTL(){
+  const curIdx=TL.findIndex(p=>p.current);
+  document.getElementById('tlt').innerHTML=TL.map((p,pi)=>{
+    const isCur=!!p.current,isComp=pi<curIdx;
+    const ms=p.milestones.map((m,mi)=>{const k=p.id+'_'+mi,done=!!S.miles[k];return`<div class="tm ${done?'dn':''}"><div class="tck ${done?'on':''}" onclick="togM('${p.id}',${mi})"></div><span class="tmt">${esc(m)}</span></div>`}).join('');
+    return`<div class="tlp ${isCur?'cur':isComp?'comp':''}" style="animation-delay:${pi*.07}s"><div class="tpc"><div class="tpt"><div><span class="tpti">${esc(p.title)}</span>${isCur?'<span class="cbadge">Current</span>':''}</div><span class="tpd">${esc(p.date)}</span></div><div class="tpdesc">${esc(p.desc)}</div><div class="tms">${ms}</div></div></div>`;
+  }).join('');
+}
+function togM(pid,mi){
+  const k=pid+'_'+mi;S.miles[k]=!S.miles[k];sv('miles');
+  const p=TL.find(x=>x.id===pid);
+  if(S.miles[k]&&p){S.ttd.n++;sv('ttd');push('Milestone: '+p.milestones[mi]);rMet()}
+  rTL();
+}
+
+/* ── notes ── */
+let _nt=null;
+function onNote(){
+  const v=document.getElementById('na').value;
+  const w=v.trim()?v.trim().split(/\s+/).length:0;
+  document.getElementById('nwc').textContent=w.toLocaleString()+' words';
+  document.getElementById('ncc').textContent=v.length.toLocaleString()+' chars';
+  clearTimeout(_nt);
+  _nt=setTimeout(()=>{S.notes=v;sv('notes');const b=document.getElementById('nsb');b.classList.add('on');document.getElementById('nls').textContent='Saved '+new Date().toLocaleTimeString('en-GB');setTimeout(()=>b.classList.remove('on'),2200)},600);
+}
+
+/* ══════════════════════════════════════════
+   COMMAND CENTER — AGENTS
+   ══════════════════════════════════════════ */
+
+function statusColor(s){return s==='online'?'var(--ok)':s==='busy'?'var(--warn)':'var(--faint)'}
+function statusLabel(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+
+function rAgents(){
+  const agents=S.agents;
+  // update stat counters
+  document.getElementById('cc-online').textContent=agents.filter(a=>a.status==='online').length;
+  document.getElementById('cc-busy').textContent=agents.filter(a=>a.status==='busy').length;
+  document.getElementById('cc-offline').textContent=agents.filter(a=>a.status==='offline').length;
+
+  document.getElementById('agentGrid').innerHTML=agents.map(a=>`
+    <div class="agent-card fu" onclick="openPanel('${a.id}')">
+      <div class="agent-top">
+        <div class="agent-avatar">${a.emoji}</div>
+        <div class="status-pill ${a.status}">
+          <div class="status-dot-sm ${a.status}"></div>
+          ${statusLabel(a.status)}
+        </div>
+      </div>
+      <div class="agent-name">${esc(a.name)}</div>
+      <div class="agent-role">${esc(a.role)}</div>
+      <div class="agent-model">⬡ ${esc(a.model)}</div>
+      <div class="agent-last">Last active: ${ago(a.lastActive)}</div>
+      <div class="agent-footer">
+        <div class="agent-caps">
+          ${a.capabilities.slice(0,3).map(c=>`<span class="cap-tag">${esc(c)}</span>`).join('')}
+          ${a.capabilities.length>3?`<span class="cap-tag">+${a.capabilities.length-3}</span>`:''}
+        </div>
+        <button class="btn-send-task" onclick="event.stopPropagation();openAgentTaskMo('${a.id}')">⚡ Task</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+/* ── slide panel ── */
+let _panelAgentId=null;
+
+function openPanel(id){
+  const a=S.agents.find(x=>x.id===id);if(!a)return;
+  _panelAgentId=id;
+
+  document.getElementById('panelAvatar').textContent=a.emoji;
+  document.getElementById('panelName').textContent=a.name;
+  document.getElementById('panelRole').textContent=a.role;
+  document.getElementById('panelStatusPill').innerHTML=`<div class="status-pill ${a.status}" style="font-size:11px"><div class="status-dot-sm ${a.status}"></div>${statusLabel(a.status)}</div>`;
+  document.getElementById('panelDesc').textContent=a.desc;
+  document.getElementById('panelModel').textContent='⬡ '+a.model;
+  document.getElementById('panelCaps').innerHTML=a.capabilities.map(c=>`<span class="panel-cap">${esc(c)}</span>`).join('');
+  document.getElementById('panelNotes').value=a.notes||'';
+  document.getElementById('btnPanelTask').textContent='⚡ Send Task to '+a.name;
+  document.getElementById('btnPanelTask').onclick=()=>openAgentTaskMo(id);
+
+  renderPanelActivity(a);
+
+  document.getElementById('panelOverlay').classList.add('on');
+  document.getElementById('agentPanel').classList.add('on');
+}
+
+function renderPanelActivity(a){
+  const el=document.getElementById('panelActivity');
+  if(!a.activity||!a.activity.length){el.innerHTML='<div style="font-size:12px;color:var(--faint);padding:8px 0">No activity logged yet.</div>';return}
+  el.innerHTML=a.activity.map(act=>`
+    <div class="panel-act-item">
+      <div class="panel-act-dot"></div>
+      <div class="panel-act-text">${esc(act.msg)}</div>
+      <div class="panel-act-time">${ago(act.ts)}</div>
+    </div>
+  `).join('');
+}
+
+function closePanel(){
+  document.getElementById('panelOverlay').classList.remove('on');
+  document.getElementById('agentPanel').classList.remove('on');
+  _panelAgentId=null;
+}
+
+function savePanelNotes(){
+  if(!_panelAgentId)return;
+  const a=S.agents.find(x=>x.id===_panelAgentId);if(!a)return;
+  a.notes=document.getElementById('panelNotes').value;
+  sv('agents');
+  const btn=document.querySelector('.btn-save-notes');
+  const orig=btn.textContent;btn.textContent='Saved ✓';btn.style.color='var(--ok)';
+  setTimeout(()=>{btn.textContent=orig;btn.style.color=''},2000);
+}
+
+function cycleStatus(){
+  if(!_panelAgentId)return;
+  const a=S.agents.find(x=>x.id===_panelAgentId);if(!a)return;
+  const states=['online','busy','offline'];
+  a.status=states[(states.indexOf(a.status)+1)%3];
+  a.lastActive=Date.now();
+  sv('agents');
+  push(a.name+' status → '+a.status);
+  openPanel(_panelAgentId); // re-render panel
+  rAgents();
+}
+
+/* ── agent task modal ── */
+let _taskAgentId=null;
+
+function openAgentTaskMo(id){
+  _taskAgentId=id;
+  const a=S.agents.find(x=>x.id===id);if(!a)return;
+  document.getElementById('atModalAgent').textContent=a.name;
+  document.getElementById('atTaskInput').value='';
+  document.getElementById('atPriInput').value='🟡 Normal';
+  document.getElementById('agentTaskModal').classList.add('on');
+  setTimeout(()=>document.getElementById('atTaskInput').focus(),50);
+}
+
+function closeAgentTaskMo(){
+  document.getElementById('agentTaskModal').classList.remove('on');
+  _taskAgentId=null;
+}
+document.getElementById('agentTaskModal').addEventListener('click',function(e){if(e.target===this)closeAgentTaskMo()});
+
+function sendAgentTask(){
+  if(!_taskAgentId)return;
+  const a=S.agents.find(x=>x.id===_taskAgentId);if(!a)return;
+  const task=document.getElementById('atTaskInput').value.trim();
+  const pri=document.getElementById('atPriInput').value;
+  if(!task){alert('Please enter a task.');return}
+
+  // Add to agent activity log
+  a.activity.unshift({msg:`${pri} task assigned: ${task.slice(0,80)}${task.length>80?'…':''}`,ts:Date.now()});
+  a.lastActive=Date.now();
+  if(a.status==='offline') a.status='busy';
+  sv('agents');
+
+  push(`Task sent to ${a.name}: "${task.slice(0,60)}${task.length>60?'…':''}"`);
+  closeAgentTaskMo();
+  closePanel();
+  rAgents();
+}
+
+/* ── executive decisions ── */
+function rDecs(){
+  const el=document.getElementById('decList');
+  if(!S.decisions.length){el.innerHTML='<div style="font-size:13px;color:var(--faint);padding:16px 0">No decisions logged yet.</div>';return}
+  el.innerHTML=S.decisions.map(d=>`
+    <div class="dec-card">
+      <div class="dec-top">
+        <div class="dec-q">${esc(d.question)}</div>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
+          <div class="dec-date">${new Date(d.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})}</div>
+          <button class="dec-del" onclick="delDec('${d.id}')">×</button>
+        </div>
+      </div>
+      <div class="dec-summary">${esc(d.summary)}</div>
+      <div class="dec-agents">
+        <span class="dec-agents-lbl">Consulted:</span>
+        ${d.agents.map(a=>`<span class="dec-agent-tag">${esc(a)}</span>`).join('')}
+      </div>
+    </div>
+  `).join('');
+}
+
+function openDecMo(){
+  document.getElementById('decQ').value='';
+  document.getElementById('decSum').value='';
+  document.getElementById('decAgents').value='';
+  document.getElementById('decModal').classList.add('on');
+  setTimeout(()=>document.getElementById('decQ').focus(),50);
+}
+function closeDecMo(){document.getElementById('decModal').classList.remove('on')}
+document.getElementById('decModal').addEventListener('click',function(e){if(e.target===this)closeDecMo()});
+
+function saveDec(){
+  const q=document.getElementById('decQ').value.trim();
+  const sum=document.getElementById('decSum').value.trim();
+  if(!q||!sum){alert('Question and summary are required.');return}
+  const agentsRaw=document.getElementById('decAgents').value;
+  const agents=agentsRaw.split(',').map(a=>a.trim()).filter(Boolean);
+  S.decisions.unshift({id:uid(),question:q,summary:sum,agents,date:Date.now()});
+  sv('decisions');
+  push('Decision logged: '+q.slice(0,60)+(q.length>60?'…':''));
+  closeDecMo();
+  rDecs();
+}
+
+function delDec(id){
+  S.decisions=S.decisions.filter(x=>x.id!==id);
+  sv('decisions');rDecs();
+}
+
+/* ── search ── */
+document.getElementById('si').addEventListener('input',function(){
+  const q=this.value.trim().toLowerCase();
+  document.querySelectorAll('.tk').forEach(el=>{el.style.display=(!q||el.textContent.toLowerCase().includes(q))?'':'none'});
+  document.querySelectorAll('.agent-card').forEach(el=>{el.style.display=(!q||el.textContent.toLowerCase().includes(q))?'':'none'});
+});
+document.addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='k'){e.preventDefault();document.getElementById('si').focus()}
+  if(e.key==='Escape'){closeMo();closePanel();closeAgentTaskMo();closeDecMo()}
+});
+
+/* ── utils ── */
+function uid(){return Math.random().toString(36).slice(2,10)}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+/* ── init ── */
+rMet();rFeed();rPri();rKan();rTL();
+document.getElementById('na').value=S.notes||'';
+if(S.notes){const w=S.notes.trim().split(/\s+/).length;document.getElementById('nwc').textContent=w+' words';document.getElementById('ncc').textContent=S.notes.length+' chars'}
+</script>
+</body>
+</html>
